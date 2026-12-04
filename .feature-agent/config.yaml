@@ -1,0 +1,35 @@
+version: 1
+ado:
+  # Replace these with the Azure DevOps org, project, repo, and pipeline definition id.
+  organization: replace-me
+  project: merkle-tree
+  repository: merkle-tree
+  ciDefinitionId: 1
+deploy:
+  strategy: pipeline-stage
+  stage: deploy
+  environment: merkle-test
+paths:
+  source: ["src/main/**"]
+  tests: ["src/test/**"]
+  protected: [".feature-agent/**", "gradlew", "gradlew.bat", "*.gradle"]
+checks:
+  - id: build
+    cmd: "./gradlew classes"
+    report: { type: none }
+  - id: unit
+    cmd: "./gradlew test"
+    report: { type: none }
+envTests: []
+policy:
+  approvals: { contract: explicit, plan: explicit }
+  materialChanges: [schema, auth, permissions, dependencies, breaking-api]
+budgets:
+  repairCycles: 3
+  wallClockMinutes: 180
+  modelRequests: 150
+  remoteRetries: 5
+  roleTurns:
+    implementer: 6
+    tester: 4
+    reviewer: 3
