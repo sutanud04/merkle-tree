@@ -1,10 +1,8 @@
 version: 1
-ado:
-  # Replace these with the Azure DevOps org, project, repo, and pipeline definition id.
-  organization: replace-me
-  project: merkle-tree
-  repository: merkle-tree
-  ciDefinitionId: 1
+github:
+  owner: apophis4
+  repo: merkle-tree
+  workflow: ci.yml
 deploy:
   strategy: pipeline-stage
   stage: deploy
