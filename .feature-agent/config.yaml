@@ -23,6 +23,9 @@ policy:
   approvals: { contract: explicit, plan: explicit }
   materialChanges: [schema, auth, permissions, dependencies, breaking-api]
 models:
+  code-mapper: gpt-6.2-astra
+  domain-analyst: gpt-6.2-astra
+  test-surveyor: gpt-6.2-astra
   contract-author: gpt-6.2-astra
   planner: gpt-6.2-astra
   implementer: gpt-6.2-sol
