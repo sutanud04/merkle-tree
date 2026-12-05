@@ -1,6 +1,6 @@
 version: 1
 github:
-  owner: apophis4
+  owner: sutanud04
   repo: merkle-tree
   workflow: ci.yml
 deploy:
