@@ -10,11 +10,13 @@ repositories {
 }
 
 dependencies {
+    implementation 'io.grpc:grpc-netty-shaded:1.75.0'
+    implementation 'io.grpc:grpc-stub:1.75.0'
     testImplementation 'org.junit.jupiter:junit-jupiter-api:5.7.2'
     testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.7.2'
 }
 
-
 test {
     useJUnitPlatform()
+    systemProperty 'merkle.test.classpath', sourceSets.test.runtimeClasspath.asPath
 }
