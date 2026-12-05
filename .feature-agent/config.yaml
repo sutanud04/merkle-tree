@@ -16,8 +16,8 @@ checks:
     cmd: "./gradlew classes"
     report: { type: none }
   - id: unit
-    cmd: "./gradlew test"
-    report: { type: none }
+    cmd: "./gradlew test --rerun"
+    report: { type: junit, path: "build/test-results/test/*.xml" }
 envTests: []
 policy:
   approvals: { contract: explicit, plan: explicit }
