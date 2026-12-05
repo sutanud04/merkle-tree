@@ -10,11 +10,59 @@ repositories {
 }
 
 dependencies {
+    def grpcVersion = '1.75.0'
+    implementation "io.grpc:grpc-api:${grpcVersion}"
+    implementation "io.grpc:grpc-stub:${grpcVersion}"
+    implementation "io.grpc:grpc-netty-shaded:${grpcVersion}"
     testImplementation 'org.junit.jupiter:junit-jupiter-api:5.7.2'
     testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.7.2'
 }
 
-
 test {
-    useJUnitPlatform()
+    useJUnitPlatform {
+        excludeTags 'participant-integration'
+    }
+}
+
+tasks.register('runParticipant', JavaExec) {
+    group = 'application'
+    description = "Run a plaintext gRPC participant on a trusted network: runParticipant --args='bindHost port'."
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass.set('com.innovation.merkle.MerkleParticipant')
+}
+
+tasks.register('participantIntegration', Test) {
+    group = 'verification'
+    description = 'Run against two independently provisioned participant hosts using MERKLE_HOST_A, MERKLE_PORT_A, MERKLE_HOST_B, and MERKLE_PORT_B.'
+    dependsOn tasks.named('testClasses')
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    doNotTrackState('Live participant endpoints must be checked on every invocation.')
+    useJUnitPlatform {
+        includeTags 'participant-integration'
+    }
+    doFirst {
+        def resolvedHosts = ['A', 'B'].collect { endpoint ->
+            def hostVar = "MERKLE_HOST_${endpoint}"
+            def portVar = "MERKLE_PORT_${endpoint}"
+            def host = System.getenv(hostVar)
+            def port = System.getenv(portVar)
+            if (!host?.trim() || !port?.isInteger() || port.toInteger() < 1 || port.toInteger() > 65535) {
+                throw new GradleException("Set ${hostVar} and ${portVar} to a reachable participant host and port.")
+            }
+            def addresses = java.net.InetAddress.getAllByName(host)
+            if (addresses.any { it.isLoopbackAddress() || it.isAnyLocalAddress() }) {
+                throw new GradleException("${hostVar} must resolve to a non-loopback, non-wildcard address.")
+            }
+            addresses.toSet()
+        }
+        if (resolvedHosts[0].intersect(resolvedHosts[1])) {
+            throw new GradleException('Participants must be on separate hosts, not different ports or aliases of the same address.')
+        }
+    }
+    afterSuite { descriptor, result ->
+        if (descriptor.parent == null && result.testCount == result.skippedTestCount) {
+            throw new GradleException('No participant-integration tests ran.')
+        }
+    }
 }

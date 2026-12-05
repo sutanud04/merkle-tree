@@ -4,13 +4,11 @@ import com.innovation.model.MerkleNode;
 import com.innovation.model.MerkleTreeException;
 import com.innovation.util.MerkleTreeUtil;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.ObjectOutputStream;
 import java.math.BigDecimal;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.*;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
 
 public class MemoryBasedMerkleTree<T> implements MerkleTree {
 
@@ -27,22 +25,7 @@ public class MemoryBasedMerkleTree<T> implements MerkleTree {
 
     @Override
     public boolean isIdentical(MerkleTree tree) {
-        return checkEqality(this.node, tree.getNode());
-    }
-
-    private boolean checkEqality(MerkleNode current, MerkleNode compare){
-        if(current == null && compare == null){
-            return true;
-        }
-        if((current == null && compare != null) || (current != null && compare == null)){
-            return false;
-        }
-        if(!Arrays.equals(current.getValue(), compare.getValue())){
-            return false;
-        }else{
-            return checkEqality(current.getLeftChild(), compare.getLeftChild()) &&
-                checkEqality(current.getRightChild(), compare.getRightChild());
-        }
+        return MerkleTreeOperations.sameNodes(this.node, tree.getNode());
     }
 
     public static class Builder<T> {
@@ -65,9 +48,7 @@ public class MemoryBasedMerkleTree<T> implements MerkleTree {
         public MemoryBasedMerkleTree build() throws MerkleTreeException {
             return new MemoryBasedMerkleTree(this);
         }
-
     }
-
 
     public boolean validate(MemoryBasedMerkleTree obj) throws MerkleTreeException {
         if(obj.objectList.size() < 1){
@@ -109,53 +90,27 @@ public class MemoryBasedMerkleTree<T> implements MerkleTree {
             return null;
         }
         if(objectList.size() == 1){
-            return new MerkleNode().buildNode(hashify(serialize(objectList.get(0))), null, null);
+            byte[] digest = MerkleTreeOperations.sha256(serialize(objectList.get(0)));
+            return new MerkleNode().buildNode(digest, null, null);
         }
         int segment = objectList.size()/2;
-        List<T> leftObjList = objectList.subList(0, segment);
-        MerkleNode left = buildNodes(leftObjList);
-        List<T> rightObjList = objectList.subList(segment, objectList.size());
-        MerkleNode right = buildNodes(rightObjList);
-        byte[] parentHash = hashify(MerkleTreeUtil.concat(left.getValue(), right.getValue()));
-        MerkleNode parent = new MerkleNode().buildNode(parentHash, left, right);
-        return parent;
+        MerkleNode left = buildNodes(objectList.subList(0, segment));
+        MerkleNode right = buildNodes(objectList.subList(segment, objectList.size()));
+        return MerkleTreeOperations.parent(left, right);
     }
-
-
 
     @Override
     public MerkleNode reconstruct(List objectList) {
         return buildNodes(objectList);
     }
 
-    private static byte[] hashify(byte[] buffer) {
+    private static byte[] serialize(Object object) {
         try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            return digest.digest(buffer);
-        } catch (NoSuchAlgorithmException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    private static <T> byte[] serialize(T object){
-        ByteArrayOutputStream bos = new ByteArrayOutputStream();
-        ObjectOutputStream out = null;
-        byte[] bytes = null;
-        try {
-            out = new ObjectOutputStream(bos);
-            out.writeObject(object);
-            out.flush();
-            bytes = bos.toByteArray();
+            return MerkleTreeOperations.serialize(object);
         } catch (IOException e) {
             e.printStackTrace();
-        } finally {
-            try {
-                bos.close();
-            } catch (IOException ex) {
-                // ignore close exception
-            }
+            return null;
         }
-        return bytes;
     }
 
     @Override
@@ -165,27 +120,12 @@ public class MemoryBasedMerkleTree<T> implements MerkleTree {
 
     @Override
     public void prettyPrintTree() {
-        StringBuilder stringBuilder =new StringBuilder();
+        StringBuilder stringBuilder = new StringBuilder();
         traversePreOrder(stringBuilder, "", "", this.node);
         System.out.println(stringBuilder);
     }
 
     public void traversePreOrder(StringBuilder sb, String padding, String pointer, MerkleNode node) {
-        if (node != null) {
-            sb.append(padding);
-            sb.append(pointer);
-            sb.append(node.getValue());
-            sb.append("\n");
-
-            StringBuilder paddingBuilder = new StringBuilder(padding);
-            paddingBuilder.append("│  ");
-
-            String paddingForBoth = paddingBuilder.toString();
-            String pointerForRight = "└──";
-            String pointerForLeft = (node.getRightChild() != null) ? "├──" : "└──";
-
-            traversePreOrder(sb, paddingForBoth, pointerForLeft, node.getLeftChild());
-            traversePreOrder(sb, paddingForBoth, pointerForRight, node.getRightChild());
-        }
+        MerkleTreeOperations.traversePreOrder(sb, padding, pointer, node);
     }
 }
