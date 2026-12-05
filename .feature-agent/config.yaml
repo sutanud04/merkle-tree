@@ -22,6 +22,12 @@ envTests: []
 policy:
   approvals: { contract: explicit, plan: explicit }
   materialChanges: [schema, auth, permissions, dependencies, breaking-api]
+models:
+  contract-author: gpt-6.2-astra
+  planner: gpt-6.2-astra
+  implementer: gpt-6.2-sol
+  tester: gpt-6.2-sol
+  reviewer: claude-opus-5.5
 budgets:
   repairCycles: 3
   wallClockMinutes: 180
